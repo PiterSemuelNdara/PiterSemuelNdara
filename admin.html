@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><title>Admin Kartu Natal</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=Dancing+Script:wght@600&family=Chewy&family=Nunito:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css"></head>
+<body><div id="root"><p class="mut c">Memuat…</p></div>
+<script src="common.js"></script>
+<script>
+let cards=[],sel=null,edit=null,delId=null,toast='',status='',showGh=false;
+const KEY='kartu-gh';
+const GH=()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}};
+const api=g=>`https://api.github.com/repos/${g.owner}/${g.repo}/contents/`;
+const hd=(g,raw)=>({'Content-Type':'application/json',Authorization:'Bearer '+g.token,Accept:raw?'application/vnd.github.raw+json':'application/vnd.github+json'});
+function persistLocal(){try{localStorage.setItem('kartu-natal',JSON.stringify({cards}))}catch(e){}}
+const WARN='⚠ Belum terhubung ke GitHub: kartu hanya tersimpan di browser ini, penerima belum bisa membukanya. Klik “⚙ GitHub”, isi token, lalu Hubungkan.';
+let live=new Set(),liveRun=0;
+function persist(){persistLocal();if(GH())queueSync();else status=WARN}
+async function siteIds(){const j=await(await fetch('cards.json?'+Date.now(),{cache:'no-store'})).json();return new Set((j.cards||[]).map(c=>c.id))}
+async function refreshLive(){try{const h=await siteIds();live=new Set(cards.map(c=>c.id).filter(id=>h.has(id)));render()}catch(e){}}
+async function waitLive(){
+  const run=++liveRun,want=cards.map(c=>c.id);
+  for(let i=0;i<24;i++){
+    if(run!==liveRun)return;
+    try{const h=await siteIds();live=new Set(want.filter(id=>h.has(id)));if(want.every(id=>h.has(id))){status='✔ Tersimpan dan sudah online. Tautan siap dikirim.';render();return}}catch(e){}
+    await new Promise(r=>setTimeout(r,5000));
+  }
+  if(run===liveRun){status='✔ Tersimpan di GitHub, tetapi situs belum ter-update. Tunggu beberapa menit, lalu buka tautan penerima.';render()}
+}
+async function ghLoad(g){const r=await fetch(api(g)+'cards.json?ref='+encodeURIComponent(g.branch),{headers:hd(g,1),cache:'no-store'});if(r.status===404)return[];if(!r.ok)throw new Error(r.status);return(JSON.parse(await r.text()).cards)||[]}
+let q=Promise.resolve();
+function queueSync(){if(GH())q=q.then(ghSync)}
+async function ghSync(){
+  const g=GH();if(!g)return;status='Menyimpan ke GitHub…';render();
+  try{
+    const h=hd(g),l=await fetch(api(g)+'?ref='+encodeURIComponent(g.branch),{headers:h,cache:'no-store'});
+    if(!l.ok)throw new Error('baca repository '+l.status);
+    const f=(await l.json()).find(x=>x.name==='cards.json');
+    const body={message:'Update cards.json',branch:g.branch,content:btoa(unescape(encodeURIComponent(JSON.stringify({cards},null,1))))};
+    if(f)body.sha=f.sha;
+    const p=await fetch(api(g)+'cards.json',{method:'PUT',headers:h,body:JSON.stringify(body)});
+    if(!p.ok)throw new Error(p.status+' '+((await p.json().catch(()=>({}))).message||''));
+    status='✔ Tersimpan di GitHub. Menunggu situs ter-update (sekitar 1 menit)…';
+    render();waitLive();return;
+  }catch(e){status='✖ Gagal menyimpan ke GitHub: '+e.message}
+  render();
+}
+async function ghConnect(){
+  const old=GH()||{},g={owner:$('#gu').value.trim(),repo:$('#gr').value.trim(),branch:$('#gb').value.trim()||'main',token:$('#gt').value.trim()||old.token||''};
+  if(!g.owner||!g.repo||!g.token){toast='Lengkapi username, repository, dan token';render();return}
+  showGh=false;status='Menghubungkan…';render();
+  try{
+    const chk=await fetch(api(g)+'?ref='+encodeURIComponent(g.branch),{headers:hd(g),cache:'no-store'});
+    if(!chk.ok)throw new Error(chk.status===404?'repository atau branch tidak ditemukan, atau token tidak punya akses ke repository ini (404)':chk.status===401?'token salah atau kedaluwarsa (401)':'kode '+chk.status);
+    try{localStorage.setItem(KEY,JSON.stringify(g))}catch(e){}
+    const rem=await ghLoad(g),ids=new Set(cards.map(c=>c.id));cards=cards.concat(rem.filter(c=>!ids.has(c.id)));persistLocal();queueSync()
+  }catch(e){showGh=true;status='✖ Gagal terhubung: '+e.message;render()}
+}
+function render(){
+  const cur=edit||cards.find(c=>c.id===sel)||null,sc=cards.find(c=>c.id===sel),g=GH();
+  const rows=cards.map(c=>`<div class="row${c.id===sel?' on':''}" data-id="${c.id}"><span class="nm">${esc(c.name)}</span><button class="b" data-a="link">Tautan</button><button class="b" data-a="edit">Edit</button><button class="b${delId===c.id?' x':''}" data-a="del">${delId===c.id?'Yakin?':'Hapus'}</button></div>`).join('')||'<p class="mut">Belum ada kartu. Buat kartu pertama.</p>';
+  const form=edit?`<div class="form"><input id="fn" placeholder="Nama penerima" value="${esc(edit.name)}"><textarea id="fm" placeholder="${esc(DEF)}">${esc(edit.message)}</textarea><label class="mut">Foto penerima (maks. 6, boleh pilih banyak sekaligus) <input id="fp" type="file" accept="image/*" multiple></label>${(edit.photos||[]).length?`<div class="thumbs">${edit.photos.map((p,i)=>`<div class="th"><img src="${p}" alt=""><button type="button" data-a="rmph" data-i="${i}" aria-label="Hapus foto ${i+1}">×</button></div>`).join('')}</div>`:''}<div class="acts"><button class="b" data-a="save">Simpan</button><button class="b x" data-a="cancel">Batal</button></div></div>`:'';
+  const guessOwner=location.hostname.endsWith('github.io')?location.hostname.split('.')[0]:'',seg=location.pathname.split('/')[1]||'',guessRepo=location.hostname.endsWith('github.io')&&!seg.includes('.')?seg:'';
+  const gf=showGh?`<div class="form"><input id="gu" placeholder="Username GitHub" value="${esc((g&&g.owner)||guessOwner)}"><input id="gr" placeholder="Nama repository" value="${esc((g&&g.repo)||guessRepo)}"><input id="gb" placeholder="Branch (main)" value="${esc((g&&g.branch)||'main')}"><input id="gt" type="password" placeholder="${g?'Token tersimpan (kosongkan jika tidak diganti)':'Token (fine-grained, Contents: Read and write)'}"><p class="mut" style="margin:0;font-size:13px">Token hanya disimpan di browser ini dan tidak ikut ke repository. Buat di GitHub: Settings → Developer settings → Fine-grained tokens, pilih repository ini saja, izin Contents: Read and write.</p><div class="acts"><button class="b" data-a="ghsave">Hubungkan</button>${g?'<button class="b x" data-a="ghoff">Putuskan</button>':''}<button class="b" data-a="ghclose">Tutup</button></div></div>`:'';
+  const base=location.href.split('#')[0].replace(/[^/]*$/,'')+'index.html#';
+  const ok=sc&&live.has(sc.id),state=ok?'':'<b>(belum online'+(g?', menunggu GitHub Pages…':' — hubungkan GitHub dulu')+')</b>';
+  const link=sc&&!edit?`<div class="link">Tautan untuk ${esc(sc.name)}: ${state}<input readonly value="${esc(base+sc.id)}" onclick="this.select()"><br><a class="bk" target="_blank" href="index.html#${sc.id}">▶ Lihat sebagai penerima</a></div>`:'';
+  root.innerHTML=`${toast?`<div class="toast">${esc(toast)}</div>`:''}<div class="tools"><button class="b" data-a="gh">⚙ GitHub${g?' ✔':''}</button><button class="b" data-a="dl">⬇ cards.json</button><label class="b">⬆ Impor<input type="file" id="imp" accept=".json" hidden></label></div>${gf}${status?`<div class="link">${esc(status)}</div>`:''}${rows}<button class="btn" data-a="new">+ Kartu baru</button>${form}${link}${cur?cardHTML(cur):''}`;
+  toast='';startSlides();
+  $('#imp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{cards=JSON.parse(r.result).cards||[];sel=null;persist()}catch(x){toast='File JSON tidak valid'}render()};r.readAsText(f)};
+  if(edit){$('#fn').oninput=e=>edit.name=e.target.value;$('#fm').oninput=e=>edit.message=e.target.value;$('#fp').onchange=e=>{if(e.target.files.length)readPhotos(e.target.files)}}
+}
+function readOne(f){return new Promise(res=>{const r=new FileReader();r.onerror=()=>res(null);r.onload=()=>{const im=new Image();im.onerror=()=>res(null);im.onload=()=>{const s=Math.min(im.width,im.height),cv=document.createElement('canvas');cv.width=cv.height=360;cv.getContext('2d').drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,360,360);res(cv.toDataURL('image/jpeg',.82))};im.src=r.result};r.readAsDataURL(f)})}
+function readPhotos(files){
+  const room=6-(edit.photos||[]).length,list=[...files].slice(0,Math.max(room,0));
+  if(files.length>room)toast='Maksimal 6 foto per kartu';
+  Promise.all(list.map(readOne)).then(r=>{edit.photos=(edit.photos||[]).concat(r.filter(Boolean));render()});
+}
+function download(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({cards},null,1)],{type:'application/json'}));a.download='cards.json';a.click()}
+root.addEventListener('click',e=>{
+  const row=e.target.closest('.row'),a=e.target.closest('[data-a]'),act=a&&a.dataset.a;
+  if(act==='dl'){download();return}
+  if(act==='gh'){showGh=!showGh;render();return}
+  if(act==='ghclose'){showGh=false;render();return}
+  if(act==='ghsave'){ghConnect();return}
+  if(act==='ghoff'){try{localStorage.removeItem(KEY)}catch(x){}showGh=false;status='Terputus dari GitHub';render();return}
+  if(act==='new'){edit={id:'',name:'',message:'',photos:[]};render();return}
+  if(act==='cancel'){edit=null;render();return}
+  if(act==='rmph'){edit.photos.splice(+a.dataset.i,1);render();return}
+  if(act==='save'){
+    if(!edit.name.trim()){toast='Nama penerima wajib diisi';render();return}
+    const c={id:edit.id||'k-'+Math.random().toString(36).slice(2,8),name:edit.name.trim(),message:edit.message.trim(),photos:edit.photos||[],photo:''};
+    const i=cards.findIndex(x=>x.id===c.id);i<0?cards.push(c):cards[i]=c;sel=c.id;edit=null;persist();render();return}
+  if(row){
+    const id=row.dataset.id,c=cards.find(x=>x.id===id);sel=id;
+    if(act==='edit')edit={...c,photos:photoList(c).slice()};
+    else if(act==='del'){if(delId===id){cards=cards.filter(x=>x.id!==id);delId=null;sel=null;persist()}else delId=id;render();return}
+    else edit=null;
+    if(act!=='del')delId=null;
+    render();
+  }
+});
+(async()=>{
+  const g=GH();let d=null;
+  if(g){try{cards=await ghLoad(g);persistLocal();status='Terhubung ke GitHub ✔';render();refreshLive();return}catch(e){status='Tidak bisa membaca GitHub ('+e.message+'), memakai data lokal'}}
+  try{d=JSON.parse(localStorage.getItem('kartu-natal'))}catch(e){}
+  if(!d){try{d=await(await fetch('cards.json?'+Date.now())).json()}catch(e){}}
+  cards=(d&&d.cards)||[];if(!g)status=WARN;render();refreshLive();
+})();
+</script></body></html>
