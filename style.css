@@ -1,0 +1,45 @@
+:root{--bg:#f6f1e7;--fg:#1c2a24;--panel:#fff;--line:#d9d3c4;--green:#14392c;--gold:#e0b457;--red:#a3283c;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1c17;--fg:#f1ead8;--panel:#1a2b24;--line:#33473f;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:Nunito,system-ui,sans-serif;min-height:100vh}
+#root{max-width:640px;margin:0 auto;padding:16px}
+.mut{opacity:.7}.c{text-align:center;padding:40px 0}
+.row{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
+.row.on{border-color:var(--green);box-shadow:0 0 0 2px var(--gold)}
+.nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.b,.btn{background:var(--green);color:#fff;border:0;border-radius:10px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer;display:inline-block}
+.btn{width:100%;padding:10px;margin-bottom:14px}
+.b.x{background:var(--red)}
+.tools{display:flex;gap:8px;margin-bottom:14px}
+.form{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px;display:grid;gap:10px}
+.form input,.form textarea{width:100%;font:inherit;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
+.form textarea{min-height:90px}
+.acts{display:flex;gap:8px}.link{font-size:13px;margin:0 0 12px}
+.link input{width:100%;font:inherit;font-size:13px;padding:7px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--fg)}
+.toast{background:var(--red);color:#fff;padding:8px 12px;border-radius:8px;margin-bottom:10px;font-size:14px}
+.card{width:min(100%,400px);margin:0 auto;background:#fff;color:#000;border:1px solid #ddd;border-radius:8px;padding:12px;animation:fade .7s both}
+.bd{border:2px solid var(--gold);padding:26px 18px 14px;text-align:center}
+.sn{font:italic 500 22px 'Cormorant Garamond',Georgia,serif}
+.card h1{font:600 42px/1 'Cormorant Garamond',Georgia,serif;margin:4px 0 0}
+.orn{position:relative;width:190px;margin:26px auto 18px}
+.orn i{position:absolute;left:50%;top:-14px;width:34px;height:14px;margin-left:-17px;background:var(--gold);border-radius:3px}
+.ring{width:190px;height:190px;border:2px solid var(--red);border-radius:50%;padding:5px}
+.ph{width:100%;height:100%;border-radius:50%;overflow:hidden;border:5px solid var(--gold);background:#245240}
+.ph img,.ph svg{width:100%;height:100%;object-fit:cover;display:block}
+.card h2{font:600 30px 'Cormorant Garamond',Georgia,serif;margin:0 0 6px;word-break:break-word}
+.msg{margin:0 0 14px;font-weight:700;line-height:1.55;font-size:15px}
+.deco{width:100%;display:block}
+.stage{display:flex;flex-direction:column;align-items:center;gap:22px;padding-top:6vh}
+.env{width:min(92vw,420px);aspect-ratio:1.45;padding:12px;border-radius:10px;background:repeating-linear-gradient(135deg,#d6343f 0 10px,#fff 10px 20px);box-shadow:0 14px 30px rgba(0,0,0,.28);transition:transform .6s,opacity .6s}
+.env.go .flap{transform:rotateX(180deg)}.env.go .seal{opacity:0}
+.env.out{opacity:0;transform:translateY(-30px) scale(1.05)}
+.in{height:100%;background:#fbd9b4;color:#7a2230;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:12px;perspective:700px;gap:2px;text-align:center}
+.in small{font-size:11px;letter-spacing:.15em}.mc{font:600 30px 'Dancing Script',cursive;color:#c0282f}
+.santa{font-size:28px}.to{font-size:13px;margin-top:2px}
+.stamp{z-index:3;position:absolute;right:12px;top:12px;width:42px;height:50px;background:#e8573d;border:3px solid #fff;outline:1px dashed #b9a;display:grid;place-items:center;font-size:20px}
+.flap{position:absolute;left:0;right:0;top:0;height:54%;background:#f1bf8c;clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top;transition:transform .8s;z-index:2;display:grid;place-items:end center}
+.seal{width:30px;height:30px;margin-bottom:13%;border-radius:50%;background:#b3202f;color:#e0b457;display:grid;place-items:center;font-size:15px;transition:opacity .2s}
+.big{width:auto;padding:12px 44px;font-size:18px;margin:0;background:var(--red)}.big.hide{visibility:hidden}
+.bk{display:inline-block;font-size:13px;color:var(--fg);opacity:.75;margin:0 0 10px}
+.mus{position:fixed;right:14px;bottom:14px;width:46px;height:46px;border-radius:50%;border:0;background:var(--green);color:#fff;font-size:20px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+@keyframes fade{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
