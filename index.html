@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><title>Kartu Ucapan Natal</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=Dancing+Script:wght@600&family=Nunito:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css"></head>
+<body><div id="root"><p class="mut c">Memuat…</p></div>
+<script src="common.js"></script>
+<script>
+let cards=[],opened=false,loaded=false;
+function recipient(c){
+  if(!c){root.innerHTML='<p class="mut c">Kartu tidak ditemukan.</p>';return}
+  if(opened){root.innerHTML=cardHTML(c)+'<button class="mus" id="mus" aria-label="Musik"></button>';muBtn();$('#mus').onclick=()=>{musicOn?stopMusic():startMusic();muBtn()};return}
+  root.innerHTML=`<div class="stage"><div class="env" id="env"><div class="in"><div class="flap"><span class="seal">✦</span></div><div class="stamp">🎄</div><small>WE WISH YOU A</small><div class="mc">Merry Christmas</div><div class="santa">🎅🛷🦌</div><div class="to">Untuk: ${esc(c.name)}</div></div></div><button class="btn big" id="open">Open ✉</button></div>`;
+  $('#open').onclick=()=>{startMusic();$('#open').classList.add('hide');$('#env').classList.add('go');setTimeout(()=>$('#env').classList.add('out'),1000);setTimeout(()=>{opened=true;render()},1600)};
+}
+function render(){
+  const h=location.hash.slice(1);
+  if(!loaded){root.innerHTML='<p class="mut c">Memuat…</p>';return}
+  if(!h){root.innerHTML='<p class="mut c">Buka tautan kartu yang dikirimkan kepadamu 🎄</p>';return}
+  recipient(cards.find(x=>x.id===h));
+}
+addEventListener('hashchange',()=>{stopMusic();opened=false;render()});
+(async()=>{try{cards=(await (await fetch('cards.json?'+Date.now())).json()).cards||[]}catch(e){}loaded=true;render()})();
+</script></body></html>
